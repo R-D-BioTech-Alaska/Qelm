@@ -166,10 +166,10 @@ $$
 
 QELM uses both coordinates of the state:
 
-| Coordinate | Role                                                     |                 |                      |
-| ---------- | -------------------------------------------------------- | --------------- | -------------------- |
-| $\theta$   | Controls the amplitude relationship between the $        | 0\rangle$ and $ | 1\rangle$ components |
-| $\phi$     | Controls the relative phase between the state components |                 |                      |
+| Coordinate | Role                                                          |
+| ---------- | ------------------------------------------------------------- |
+| $\theta$   | Controls the amplitude relationship between the \|0⟩ and \|1⟩ components |
+| $\phi$     | Controls the relative phase between the state components      |
 
 In a quantum circuit, the state is prepared with:
 
@@ -306,7 +306,6 @@ This will allow amplitude and phase to develop separate learned roles inside the
 * Metric sampling
 * Batch-shift training
 * Parallel evaluation
-* Learning-rate scheduling
 * Update backtracking
 
 </td>
@@ -376,13 +375,10 @@ This will allow amplitude and phase to develop separate learned roles inside the
 | Backend        | Purpose                                       | Status       |
 | -------------- | --------------------------------------------- | ------------ |
 | CPU            | Local QELM circuit and statevector processing | Supported    |
-| Qiskit Aer     | Local quantum simulation                      | Supported    |
-| IBM Quantum    | Real quantum hardware and Runtime paths       | Supported    |
-| GPU            | Accelerated simulation where compatible       | Experimental |
-| Cubit          | Cubit and quantum-emulator integration        | Experimental |
-| Analog         | Analog-style drift and state evolution        | Experimental |
-| Hybrid         | Alternate logical-qubit representations       | Experimental |
-| Cluster / MBQC | Cluster-state and measurement-based paths     | Experimental |
+| Qiskit Aer     | Channel noise options (entropy, twirling, ZNE) | Supported    |
+| IBM Quantum    | Real quantum hardware through IBM Runtime (not on Windows) | Experimental |
+| Cubit          | Cubit and quantum-emulator integration (needs Cubit installed) | Experimental |
+| Hybrid         | Alternate logical-qubit representations (needs Qubit installed) | Experimental |
 
 Not every feature behaves identically across every backend. Small models should be used before beginning large hardware or experimental runs.
 
@@ -391,6 +387,8 @@ Not every feature behaves identically across every backend. Small models should 
 ## Quick Start
 
 ### Install from PyPI
+
+The PyPI package is the older 0.1.4 release. Clone the repository for the current version.
 
 ```bash
 pip install qelm
@@ -626,8 +624,9 @@ The example model shown in the interface is approximately 23 KB.
 from qiskit_ibm_runtime import QiskitRuntimeService
 
 service = QiskitRuntimeService(
-    channel="ibm_quantum",
-    token="YOUR_TOKEN"
+    channel="ibm_cloud",
+    token="YOUR_TOKEN",
+    instance="YOUR_INSTANCE_CRN"
 )
 
 backend = service.backend("BACKEND_NAME")
@@ -715,6 +714,7 @@ Results without their configuration are difficult to reproduce or compare.
 * Scalar encoding
 * Sub-bit encoding
 * Local statevector processing
+* Multi-block execution
 * Parameter-shift training
 * SPSA
 * Adam
@@ -725,9 +725,8 @@ Results without their configuration are difficult to reproduce or compare.
 
 ### Active Development
 
-* Full sequential execution through all configured blocks
 * Independently learned $\theta$ and $\phi$
-* Expanded GPU execution
+* GPU execution
 * Larger-model performance
 * IBM Runtime improvements
 * Model conversion
@@ -771,9 +770,8 @@ The development history is part of QELM and preserves when its architecture and 
 QELM/
 ├── Qelm2.py
 ├── QELMChatUI.py
-├── Cubit.py
 ├── requirements.txt
-├── setup.py
+├── pyproject.toml
 ├── Benchmark/
 ├── Datasets/
 ├── Documentation/
@@ -801,7 +799,6 @@ QELM/
 
 ### Architecture and Training
 
-* Sequential multi-block execution
 * Independent sub-bit projections
 * Faster parameter-shift evaluation
 * Improved SPSA schedules
