@@ -3673,7 +3673,10 @@ class QuantumChannel:
         except Exception:
             ok_flag = False
 
-        if ok_flag:
+        # Aer only matters when noise is switched on, otherwise the local statevector gives the same numbers much faster
+        noisy = bool(entropy_factor and entropy_factor > 0) or apply_pauli_twirling or apply_zne or apply_decoupling
+
+        if ok_flag and noisy:
             try:
                 self.circuit = QuantumCircuit(self.num_qubits)
                 self.backend = AerSimulator()
