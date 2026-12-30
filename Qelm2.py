@@ -646,6 +646,8 @@ def _qelm_numpy_statevector_simulate(circuit):
     return state
 
 
+_QELMT_WORKER_MODELS = {}
+
 def _qelmt_compute_gradient_for_parameter(args):
     (vocab_size, embed_dim, num_heads, hidden_dim, sim_method, num_threads, X, Y,
      original_params, i, use_advanced_ansatz, use_data_reuploading, num_blocks,
@@ -668,40 +670,50 @@ def _qelmt_compute_gradient_for_parameter(args):
     try:
         import numpy as _np
 
-        manager = QuantumChannelManager()
-        manager.create_channels(num_channels=int(num_blocks) * (int(num_heads) + 2), entropy_factor=0.01)
-        decoder = SubBitDecoder(manager=manager)
+        # building a fresh model for every single parameter was most of the epoch time, keep one per worker process
+        cache_key = (vocab_size, embed_dim, num_heads, hidden_dim, sim_method, num_threads,
+                     use_advanced_ansatz, use_data_reuploading, num_blocks, use_context,
+                     use_positional_encoding, use_knowledge_embedding, knowledge_dim, tuple(rest))
+        model = _QELMT_WORKER_MODELS.get(cache_key)
+        if model is None:
+            manager = QuantumChannelManager()
+            manager.create_channels(num_channels=int(num_blocks) * (int(num_heads) + 2), entropy_factor=0.0)
+            decoder = SubBitDecoder(manager=manager)
 
-        model = QuantumLanguageModel(
-            int(vocab_size),
-            int(embed_dim),
-            int(num_heads),
-            int(hidden_dim),
-            sim_method=str(sim_method),
-            num_threads=int(num_threads),
-            enable_logging=False,
-            use_advanced_ansatz=bool(use_advanced_ansatz),
-            use_data_reuploading=bool(use_data_reuploading),
-            num_blocks=int(num_blocks),
-            use_context=bool(use_context),
-            use_positional_encoding=bool(use_positional_encoding),
-            use_knowledge_embedding=bool(use_knowledge_embedding),
-            knowledge_dim=int(knowledge_dim),
-            manager=manager,
-            decoder=decoder,
-            use_subbit_encoding=bool(use_subbit_encoding),
-            attention_mode=str(attention_mode),
-            use_amplitude_encoding=bool(use_amplitude_encoding),
-            use_multi_encoder=bool(use_multi_encoder),
-            num_segments=int(num_segments),
-            use_dynamic_decoupling=bool(use_dynamic_decoupling),
-            channel_type=str(channel_type),
-            use_grover_search=bool(use_grover_search),
-            fuzzy_threshold=float(fuzzy_threshold),
-            grover_top_k=int(grover_top_k),
-            grover_multi_target=bool(grover_multi_target),
-            use_entanglement=bool(use_entanglement),
-        )
+            model = QuantumLanguageModel(
+                int(vocab_size),
+                int(embed_dim),
+                int(num_heads),
+                int(hidden_dim),
+                sim_method=str(sim_method),
+                num_threads=int(num_threads),
+                enable_logging=False,
+                use_advanced_ansatz=bool(use_advanced_ansatz),
+                use_data_reuploading=bool(use_data_reuploading),
+                num_blocks=int(num_blocks),
+                use_context=bool(use_context),
+                use_positional_encoding=bool(use_positional_encoding),
+                use_knowledge_embedding=bool(use_knowledge_embedding),
+                knowledge_dim=int(knowledge_dim),
+                manager=manager,
+                decoder=decoder,
+                use_subbit_encoding=bool(use_subbit_encoding),
+                attention_mode=str(attention_mode),
+                use_amplitude_encoding=bool(use_amplitude_encoding),
+                use_multi_encoder=bool(use_multi_encoder),
+                num_segments=int(num_segments),
+                use_dynamic_decoupling=bool(use_dynamic_decoupling),
+                channel_type=str(channel_type),
+                use_grover_search=bool(use_grover_search),
+                fuzzy_threshold=float(fuzzy_threshold),
+                grover_top_k=int(grover_top_k),
+                grover_multi_target=bool(grover_multi_target),
+                use_entanglement=bool(use_entanglement),
+            )
+            _QELMT_WORKER_MODELS.clear()
+            _QELMT_WORKER_MODELS[cache_key] = model
+        if getattr(model, "context_module", None) is not None:
+            model.context_module.clear_states()
 
         original_params_arr = _np.asarray(original_params, dtype=float).ravel().copy()
 
