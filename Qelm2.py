@@ -5938,66 +5938,68 @@ class QuantumLanguageModel:
         weights = self.quantum_attention_over_sequence(embeddings_seq)
         quantum_agg = np.sum((embeddings_seq * weights[:, np.newaxis]), axis=0)
 
-        attn_layer = None
-        ffn_layer  = None
         if self.blocks:
-            try:
-                blk = self.blocks[0]
-                out_val = blk.forward(np.array([quantum_agg]), use_residual=use_residual)[0]
-                quantum_agg = out_val
-                attn_layer = getattr(blk, 'attn', None)
-                ffn_layer  = getattr(blk, 'ffn',  None)
-            except Exception:
-                attn_layer = getattr(self, 'attn', None)
-                ffn_layer  = getattr(self, 'ffn', None)
+            stages = [(blk, getattr(blk, 'attn', None), getattr(blk, 'ffn', None)) for blk in self.blocks]
         else:
-            attn_layer = getattr(self, 'attn', None)
-            ffn_layer  = getattr(self, 'ffn', None)
+            stages = [(None, getattr(self, 'attn', None), getattr(self, 'ffn', None))]
 
-        try:
-            attn_query = float(attn_layer.forward(quantum_agg, mode='query')) if attn_layer is not None else 0.0
-        except Exception:
-            attn_query = 0.0
-        try:
-            attn_key   = float(attn_layer.forward(quantum_agg, mode='key'))   if attn_layer is not None else 0.0
-        except Exception:
-            attn_key   = 0.0
-        try:
-            attn_value = float(attn_layer.forward(quantum_agg, mode='value')) if attn_layer is not None else 0.0
-        except Exception:
-            attn_value = 0.0
-        try:
-            attn_out   = float(attn_layer.forward(quantum_agg, mode='out'))   if attn_layer is not None else 0.0
-        except Exception:
-            attn_out   = 0.0
-        combined = np.real(np.asarray(quantum_agg, dtype=np.complex128)) + (attn_query + attn_key + attn_value + attn_out)
-        if use_residual:
-            quantum_agg = normalize_vector(combined)
-        else:
-            quantum_agg = np.array(attn_query + attn_key + attn_value + attn_out, dtype=np.float64)
-        if ffn_layer is not None:
+        # run every block in order, before this only blocks[0] was used and the others just sat in the param vector
+        for blk, attn_layer, ffn_layer in stages:
+            if blk is not None:
+                x_in = np.real(np.asarray(quantum_agg, dtype=np.complex128)).ravel()
+                if x_in.size == 2 * self.embed_dim:
+                    x_in = 0.5 * (x_in[:self.embed_dim] + x_in[self.embed_dim:])
+                elif x_in.size == 1:
+                    x_in = np.full(self.embed_dim, float(x_in[0]))
+                try:
+                    quantum_agg = blk.forward(np.array([x_in]), use_residual=use_residual)[0]
+                except Exception:
+                    quantum_agg = x_in
+
             try:
-                z1 = ffn_layer.forward(quantum_agg, layer='w1')
+                attn_query = float(attn_layer.forward(quantum_agg, mode='query')) if attn_layer is not None else 0.0
             except Exception:
-                z1 = np.asarray(quantum_agg, dtype=np.float64)
+                attn_query = 0.0
             try:
-                z2 = ffn_layer.forward(z1, layer='w2')
+                attn_key   = float(attn_layer.forward(quantum_agg, mode='key'))   if attn_layer is not None else 0.0
             except Exception:
-                z2 = np.asarray(z1, dtype=np.float64)
+                attn_key   = 0.0
+            try:
+                attn_value = float(attn_layer.forward(quantum_agg, mode='value')) if attn_layer is not None else 0.0
+            except Exception:
+                attn_value = 0.0
+            try:
+                attn_out   = float(attn_layer.forward(quantum_agg, mode='out'))   if attn_layer is not None else 0.0
+            except Exception:
+                attn_out   = 0.0
+            combined = np.real(np.asarray(quantum_agg, dtype=np.complex128)) + (attn_query + attn_key + attn_value + attn_out)
             if use_residual:
-                q_res = np.asarray(quantum_agg, dtype=np.complex128).ravel()
-                z_res = np.asarray(z2, dtype=np.complex128).ravel()
-                if q_res.size == 2 * z_res.size:
-                    z_res = np.concatenate([z_res, z_res])
-                elif z_res.size == 2 * q_res.size:
-                    z_res = 0.5 * (z_res[:q_res.size] + z_res[q_res.size:])
-                elif z_res.size == 1 and q_res.size > 1:
-                    z_res = np.full(q_res.size, z_res[0], dtype=np.complex128)
-                elif q_res.size != z_res.size:
-                    raise ValueError("Feed-forward residual size mismatch.")
-                quantum_agg = normalize_vector(q_res + z_res)
+                quantum_agg = normalize_vector(combined)
             else:
-                quantum_agg = np.asarray(z2, dtype=np.float64)
+                quantum_agg = np.array(attn_query + attn_key + attn_value + attn_out, dtype=np.float64)
+            if ffn_layer is not None:
+                try:
+                    z1 = ffn_layer.forward(quantum_agg, layer='w1')
+                except Exception:
+                    z1 = np.asarray(quantum_agg, dtype=np.float64)
+                try:
+                    z2 = ffn_layer.forward(z1, layer='w2')
+                except Exception:
+                    z2 = np.asarray(z1, dtype=np.float64)
+                if use_residual:
+                    q_res = np.asarray(quantum_agg, dtype=np.complex128).ravel()
+                    z_res = np.asarray(z2, dtype=np.complex128).ravel()
+                    if q_res.size == 2 * z_res.size:
+                        z_res = np.concatenate([z_res, z_res])
+                    elif z_res.size == 2 * q_res.size:
+                        z_res = 0.5 * (z_res[:q_res.size] + z_res[q_res.size:])
+                    elif z_res.size == 1 and q_res.size > 1:
+                        z_res = np.full(q_res.size, z_res[0], dtype=np.complex128)
+                    elif q_res.size != z_res.size:
+                        raise ValueError("Feed-forward residual size mismatch.")
+                    quantum_agg = normalize_vector(q_res + z_res)
+                else:
+                    quantum_agg = np.asarray(z2, dtype=np.float64)
 
 
         k_expected = int(self.W_out.shape[1])
