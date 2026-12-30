@@ -6045,8 +6045,8 @@ class QuantumLanguageModel:
                 f"subbit={getattr(self, 'subbit', getattr(self, 'use_subbit', None))})"
             )
 
-        logits = self.W_out @ qa + self.b_out
-        logits = logits * float(np.sqrt(np.log(max(3, self.vocab_size))))
+        # only scale the projection, the bias is set from log token frequencies and scaling it skews them
+        logits = (self.W_out @ qa) * float(np.sqrt(np.log(max(3, self.vocab_size)))) + self.b_out
 
         if self.context_module is not None and logits is not None and not getattr(self, 'use_quantum_memory', False):
             try:
