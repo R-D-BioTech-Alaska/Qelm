@@ -4642,8 +4642,63 @@
       "date": "2026-12-27",
       "sha": "5167678",
       "subject": "chore(status): # QELM — Day 760"
+    },
+    {
+      "date": "2026-12-28",
+      "sha": "6045869",
+      "subject": "chore(status): # QELM — Day 761"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "0081bb2",
+      "subject": "Reuse the worker model between gradient calls"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "059c917",
+      "subject": "Use central differences for classical weights, keep parameter shift for angles"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "05d93d8",
+      "subject": "Run every transformer block in forward, not just the first"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "5a213e1",
+      "subject": "Update README.md"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "5f680d3",
+      "subject": "Update README.md"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "8612872",
+      "subject": "Keep output bias out of the logit scaling"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "ae2c4f9",
+      "subject": "Skip embedding rows for tokens not in the batch"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "b58dcde",
+      "subject": "Put rz before ry and start angles away from zero"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "c7e4b7a",
+      "subject": "Skip Aer for channels with no noise options"
+    },
+    {
+      "date": "2026-12-29",
+      "sha": "f09ae6e",
+      "subject": "Include embeddings in the trainable parameters"
     }
   ],
-  "last_commit_sha": "5167678ac43e18f304f3b301cc0b5abe3d0f29ca",
-  "last_checked": "2026-12-29T08:22:56Z"
+  "last_commit_sha": "5f680d3fe49ea29c6d240d4d916e1c7c0896c990",
+  "last_checked": "2026-12-30T07:58:08Z"
 }
