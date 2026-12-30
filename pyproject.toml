@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qelm"
-version = "0.1.4"
+version = "0.1.5"
 description = "Quantum-Enhanced Language Model"
-authors = [{ name = "Brenton Carter" }]
+authors = [{ name = "Brenton Carter", email = "contact@rdbiotech.org" }]
 license = { file = "LICENSE" }
 readme = "README.md"
 requires-python = ">=3.11"
