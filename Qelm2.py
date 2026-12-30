@@ -733,6 +733,13 @@ def _qelmt_compute_gradient_for_parameter(args):
         if int(i) < 0 or int(i) >= expected:
             return int(i), 0.0
 
+        # embedding rows for tokens that aren't in this batch can't change the loss, skip them
+        emb_start = expected - int(model.embeddings.size)
+        if int(i) >= emb_start:
+            tok = (int(i) - emb_start) // int(model.embed_dim)
+            if tok not in set(int(x) for x in _np.asarray(X).ravel()):
+                return int(i), 0.0
+
         # pi/2 shift is only right for gate angles, the classical weights need a normal central difference
         if model.quantum_param_mask()[int(i)]:
             shift, denom = _np.pi / 2.0, 2.0
