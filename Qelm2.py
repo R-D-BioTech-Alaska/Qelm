@@ -721,7 +721,12 @@ def _qelmt_compute_gradient_for_parameter(args):
         if int(i) < 0 or int(i) >= expected:
             return int(i), 0.0
 
-        shift = _np.pi / 2.0
+        # pi/2 shift is only right for gate angles, the classical weights need a normal central difference
+        if model.quantum_param_mask()[int(i)]:
+            shift, denom = _np.pi / 2.0, 2.0
+        else:
+            shift = 1e-2
+            denom = 2.0 * shift
 
         try:
             model.shift_parameter(int(i), shift)
@@ -741,7 +746,7 @@ def _qelmt_compute_gradient_for_parameter(args):
             except Exception:
                 pass
 
-        grad_val = 0.5 * (loss_plus - loss_minus)
+        grad_val = (loss_plus - loss_minus) / denom
         return int(i), float(grad_val)
 
     except Exception:
@@ -6067,6 +6072,19 @@ class QuantumLanguageModel:
             self.embeddings.ravel()
         ]).astype(np.float32, copy=False)
 
+    def quantum_param_mask(self) -> np.ndarray:
+        # True for circuit angles (parameter shift works on those), False for normal weights
+        parts = []
+        if self.blocks:
+            for block in self.blocks:
+                parts.append(np.ones(block.attn.get_all_parameters().size + block.ffn.get_all_parameters().size, dtype=bool))
+                parts.append(np.zeros(2, dtype=bool))
+        else:
+            parts.append(np.ones(self.attn.get_all_parameters().size + self.ffn.get_all_parameters().size, dtype=bool))
+        rest = self.W_proj.size + self.W_out.size + self.b_out.size + self.embeddings.size
+        parts.append(np.zeros(int(rest), dtype=bool))
+        return np.concatenate(parts)
+
     def set_all_parameters(self, params: np.ndarray) -> None:
         params = np.asarray(params, dtype=np.float32).ravel()
         # embeddings go on the end so they actually train, older checkpoints without them still load
@@ -6922,7 +6940,12 @@ def compute_gradient_for_parameter(args):
         stride = max(1, n // 8)
         eval_ids = list(range(0, n, stride))
 
-        shift = np.pi / 2.0
+        try:
+            is_angle = bool(model.quantum_param_mask()[i])
+        except Exception:
+            is_angle = True
+        shift = np.pi / 2.0 if is_angle else 1e-2
+        denom = 2.0 if is_angle else 2.0 * shift
 
         def loss_for_params(params_vec, x_seq, y_id):
             orig = model.get_all_parameters()
@@ -6945,7 +6968,7 @@ def compute_gradient_for_parameter(args):
             minus = base.copy(); minus[i] -= shift
             lp = loss_for_params(plus, x_seq, y_id)
             lm = loss_for_params(minus, x_seq, y_id)
-            acc += 0.5 * (lp - lm)
+            acc += (lp - lm) / denom
 
         grad_i = acc / float(len(eval_ids)) if eval_ids else 0.0
         if not np.isfinite(grad_i):
