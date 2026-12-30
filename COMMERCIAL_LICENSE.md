@@ -16,6 +16,6 @@ A commercial license may include negotiated rights for internal use, modificatio
 Contact:
 
 - contact@qelm.org
-- contact@rdbiotechalaska.com
+- contact@rdbiotech.org
 
 No commercial permission is granted until a written agreement is executed by the applicable copyright holder. This file is an informational licensing notice, not a commercial license by itself.

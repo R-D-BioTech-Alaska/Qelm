@@ -388,7 +388,7 @@ Not every feature behaves identically across every backend. Small models should 
 
 ### Install from PyPI
 
-The PyPI package is the older 0.1.4 release. Clone the repository for the current version.
+The PyPI package tracks tagged releases. Clone the repository for the latest changes.
 
 ```bash
 pip install qelm
@@ -883,7 +883,7 @@ See [LICENSE](LICENSE), [LICENSE_HISTORY.md](LICENSE_HISTORY.md), and [COMMERCIA
 ## Contact
 
 <p align="center">
-  <a href="mailto:contact@rdbiotechalaska.com">contact@rdbiotechalaska.com</a>
+  <a href="mailto:contact@rdbiotech.org">contact@rdbiotech.org</a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
   <a href="mailto:contact@qelm.org">contact@qelm.org</a>
   &nbsp;&nbsp;•&nbsp;&nbsp;
