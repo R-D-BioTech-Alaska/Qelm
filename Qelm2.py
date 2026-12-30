@@ -6063,11 +6063,18 @@ class QuantumLanguageModel:
             stacked,
             self.W_proj.ravel(),
             self.W_out.ravel(),
-            self.b_out.ravel()
+            self.b_out.ravel(),
+            self.embeddings.ravel()
         ]).astype(np.float32, copy=False)
 
     def set_all_parameters(self, params: np.ndarray) -> None:
         params = np.asarray(params, dtype=np.float32).ravel()
+        # embeddings go on the end so they actually train, older checkpoints without them still load
+        emb_size = int(self.embeddings.size)
+        base_size = int(self.get_all_parameters().size) - emb_size
+        if params.size == base_size + emb_size:
+            self.embeddings = params[base_size:].reshape(self.embeddings.shape).copy()
+            params = params[:base_size]
         if self.blocks:
             block_sizes = [block.get_all_parameters().size for block in self.blocks]
             total_blocks = int(sum(block_sizes))
