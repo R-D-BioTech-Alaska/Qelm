@@ -770,8 +770,9 @@ The development history is part of QELM and preserves when its architecture and 
 QELM/
 ├── Qelm2.py
 ├── QELMChatUI.py
+├── Cubit.py
 ├── requirements.txt
-├── pyproject.toml
+├── setup.py
 ├── Benchmark/
 ├── Datasets/
 ├── Documentation/
