@@ -4778,12 +4778,13 @@ class QuantumLayerBase:
                         rz_counts = np.maximum(1.0, rz_counts)
                         rz_angles = rz_angles / rz_counts
 
+                # rz has to come before ry, an rz right before measuring only changes phase so its params never moved the output
                 for i in range(qubits):
-                    circuit.ry(float(ry_angles[i]), i)
                     try:
                         circuit.rz(float(rz_angles[i]), i)
                     except Exception:
                         pass
+                    circuit.ry(float(ry_angles[i]), i)
                 if qubits > 1:
                     for i in range(qubits - 1):
                         try:
@@ -5817,7 +5818,8 @@ class QuantumLanguageModel:
 
 
     def _initialize_quantum_params(self):
-        scale = 1e-5
+        # angles near zero make every circuit almost the identity and the rz params get no gradient until ry moves
+        scale = 0.1
         if self.blocks:
             for block in self.blocks:
                 block.attn.query_params.set_values(np.random.randn(block.attn.query_params.size) * scale)
